@@ -5,7 +5,6 @@ Days without a theme drive the convoy DEPARTURE_ANIMATION_SPRITES configures.
 
 from dataclasses import dataclass
 from datetime import date, timedelta
-from functools import lru_cache
 from typing import Callable
 
 _MONDAY, _FRIDAY, _SUNDAY = 0, 4, 6
@@ -56,10 +55,6 @@ def _weekend_of(day: date):
     return day - timedelta(days=weekday + 2), day
 
 
-def _monday_weekend(monday: date):
-    return monday - timedelta(days=2), monday
-
-
 def easter(year: int):
     """Easter Sunday in the Gregorian calendar, by the anonymous Gregorian algorithm (Meeus, Jones, Butcher), whose
     single letter names it keeps"""
@@ -94,6 +89,8 @@ def _easter(year: int):
 def _independence_day(year: int):
     fourth = date(year, 7, 4)
     first, last = _weekend_of(fourth)
+    # Pride has all of June, so a midweek Fourth's weekend starts on July 1 rather than the Saturday before
+    first = max(first, date(year, 7, 1))
     # a Sunday Fourth is observed on the Monday, so the weekend runs through the day off
     return first, (last + timedelta(days=1) if fourth.weekday() == _SUNDAY else last)
 
@@ -105,7 +102,7 @@ HOLIDAY_THEMES = (
     HolidayTheme(
         "MLK weekend",
         ("DOVE", "DOVE_DOWN", "DOVE_UP", "DOVE_DOWN"),
-        lambda year: _monday_weekend(_nth_weekday(year, 1, _MONDAY, 3)),
+        lambda year: _weekend_of(_nth_weekday(year, 1, _MONDAY, 3)),
     ),
     HolidayTheme("Lunar New Year", ("LANTERN", "DRAGON", "LANTERN"), _lunar_new_year),
     HolidayTheme(
@@ -126,13 +123,13 @@ HOLIDAY_THEMES = (
     HolidayTheme(
         "Labor Day",
         ("DUMP_TRUCK", "CEMENT_MIXER", "EXCAVATOR"),
-        lambda year: _monday_weekend(_nth_weekday(year, 9, _MONDAY, 1)),
+        lambda year: _weekend_of(_nth_weekday(year, 9, _MONDAY, 1)),
     ),
     # San Francisco's Fleet Week air show, which has fallen on Indigenous Peoples' Day weekend every recent year
     HolidayTheme(
         "Fleet Week",
         ("BLUE_ANGEL", "BLUE_ANGEL", "BLUE_ANGEL", "NAVY_SHIP"),
-        lambda year: _monday_weekend(_nth_weekday(year, 10, _MONDAY, 2)),
+        lambda year: _weekend_of(_nth_weekday(year, 10, _MONDAY, 2)),
     ),
     HolidayTheme(
         "Christmas", ("RUDOLPH", "REINDEER", "SLEIGH", "GIFT"), lambda year: (date(year, 12, 1), date(year, 12, 30))
@@ -158,7 +155,6 @@ HOLIDAY_THEMES = (
 )
 
 
-@lru_cache(maxsize=4)
 def holiday_theme_on(day: date) -> HolidayTheme | None:
     """The theme running on day, or None on a day without one"""
     running = []

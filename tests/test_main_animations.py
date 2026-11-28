@@ -140,6 +140,14 @@ class DepartureSpriteNamesTest(unittest.TestCase):
         self.assertIsNone(self._on(date(2027, 2, 1), 1))
         self.assertIsNone(self._on(date(2026, 12, 25), 0))
 
+    def test_the_holiday_convoy_with_the_listener_off(self):
+        with (
+            mock.patch.object(main, "departure_convoy", None),
+            mock.patch.object(main.env, "ENABLE_HOLIDAY_CONVOYS", 1),
+            mock.patch.object(main, "date", mock.Mock(today=mock.Mock(return_value=date(2026, 12, 25)))),
+        ):
+            self.assertEqual(main.departure_sprite_names(), ("RUDOLPH", "REINDEER", "SLEIGH", "GIFT"))
+
     def test_a_swapped_convoy_wins_over_the_holiday_one(self):
         rocky = ["WATER_DROP", "ROCKY_ANGRY"]
         self.assertEqual(self._on(date(2026, 12, 25), 1, swapped_sprites=rocky), tuple(rocky))

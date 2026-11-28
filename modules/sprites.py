@@ -517,26 +517,9 @@ _DOVE_UP_SECOND_FRAME = [
     ".........",
 ]
 
-# mlk weekend dove, flapping wings down first so it beats out of step with a DOVE_UP beside it
-_DOVE_DOWN_SPRITE = [
-    ".........",
-    ".......WW",
-    "WWWWWWWWY",
-    ".WWWWWW..",
-    "..WWW....",
-    "...W.....",
-    ".........",
-]
-
-_DOVE_DOWN_SECOND_FRAME = [
-    "..WWW....",
-    "..WWWW.WW",
-    "WWWWWWWWY",
-    ".WWWWWW..",
-    ".........",
-    ".........",
-    ".........",
-]
+# mlk weekend dove, DOVE_UP's frames the other way round so the two beat out of step side by side
+_DOVE_DOWN_SPRITE = _DOVE_UP_SECOND_FRAME
+_DOVE_DOWN_SECOND_FRAME = _DOVE_UP_SPRITE
 
 # lunar new year red lantern with gold ribs and tassels, floating above the road
 _LANTERN_SPRITE = [
@@ -675,22 +658,9 @@ _GOLD_COIN_SECOND_FRAME = [
     "..Y..",
 ]
 
-# st. patrick's gold coin, spinning edge first so it turns out of step with a GOLD_COIN beside it
-_GOLD_COIN_EDGE_SPRITE = [
-    "..Y..",
-    ".YAY.",
-    ".YAY.",
-    ".YAY.",
-    "..Y..",
-]
-
-_GOLD_COIN_EDGE_SECOND_FRAME = [
-    ".YYY.",
-    "YYAYY",
-    "YAYAY",
-    "YYAYY",
-    ".YYY.",
-]
+# st. patrick's gold coin, GOLD_COIN's frames the other way round so the two spin out of step side by side
+_GOLD_COIN_EDGE_SPRITE = _GOLD_COIN_SECOND_FRAME
+_GOLD_COIN_EDGE_SECOND_FRAME = _GOLD_COIN_SPRITE
 
 # easter bunny hopping, in the air in one frame and landed in the other, with pink ears
 _BUNNY_SPRITE = [

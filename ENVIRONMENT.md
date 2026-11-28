@@ -324,7 +324,7 @@ DEPARTURE_ANIMATION_SPRITES="AUTUMN_LEAF,TURKEY,MAYFLOWER,PUMPKIN_PIE"
 ```
 ENABLE_HOLIDAY_CONVOYS="<0|1>"
 ```
-Swaps in a themed convoy for each holiday and season below, by the display's local date, and the DEPARTURE_ANIMATION_SPRITES convoy on every other day. Where two themes overlap the shorter one wins, so MLK weekend wins over the rest of January and Fleet Week over the rest of October. A convoy swapped in over MQTT, see [Swapping the departure convoy](#swapping-the-departure-convoy), wins over all of them. Defaults to 0 (off).
+Swaps in a themed convoy for each holiday and season below, by the date in the display's system timezone (check it with `timedatectl`), and the DEPARTURE_ANIMATION_SPRITES convoy on every other day. Where two themes overlap the shorter one wins, so MLK weekend wins over the rest of January and Fleet Week over the rest of October. A convoy swapped in over MQTT, see [Swapping the departure convoy](#swapping-the-departure-convoy), wins over all of them. Defaults to 0 (off).
 
 | Theme | Runs | Convoy, leading sprite first |
 |---|---|---|
@@ -337,7 +337,7 @@ Swaps in a themed convoy for each holiday and season below, by the display's loc
 | April Fools' Day | April 1 | `UPSIDE_DOWN_BUS,UPSIDE_DOWN_STREETCAR,UPSIDE_DOWN_SUBWAY_CAR` |
 | Easter | Good Friday to Easter Sunday | `BUNNY,EGG,CHICK,EGG` |
 | Pride | All of June | `PRIDE_FLAG,RAINBOW_BUS,RAINBOW_STREETCAR` |
-| Independence Day | The weekend of, through the Monday off when the Fourth is a Sunday | `FIREWORK_USA,ROCKET,EAGLE,ROCKET` |
+| Independence Day | The weekend of, through the Monday off when the Fourth is a Sunday, and from July 1 at the earliest so Pride keeps June | `FIREWORK_USA,ROCKET,EAGLE,ROCKET` |
 | Labor Day | Saturday to Labor Day | `DUMP_TRUCK,CEMENT_MIXER,EXCAVATOR` |
 | Fleet Week | Saturday to Monday of Indigenous Peoples' Day, San Francisco's air show weekend | `BLUE_ANGEL,BLUE_ANGEL,BLUE_ANGEL,NAVY_SHIP` |
 | Halloween | All of October | `BAT,HEARSE,PUMPKIN_COACH,GHOST_BUS` |

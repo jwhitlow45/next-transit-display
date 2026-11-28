@@ -54,7 +54,7 @@ sunrise_sunset_result_lock = threading.Lock()
 animation_queue: AnimationQueue | None = None
 animation_context: AnimationContext | None = None
 # the convoy departure animations drive, which a publisher can swap. None while the listener is disabled, and then
-# departures always drive the convoy DEPARTURE_ANIMATION_SPRITES configures
+# departures drive the day's holiday convoy or the one DEPARTURE_ANIMATION_SPRITES configures
 departure_convoy: DepartureConvoy | None = None
 
 # A small arrowhead drawn just left of an arrival time whose bus has left the first stop of its route, pointing the way

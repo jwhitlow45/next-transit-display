@@ -90,6 +90,23 @@ class ScheduleTest(unittest.TestCase):
             _runs(date(2027, 7, 1), date(2027, 7, 6))[1], (date(2027, 7, 2), date(2027, 7, 5), "Independence Day")
         )
 
+    def test_a_midweek_fourth_leaves_june_to_pride(self):
+        # 2030's Fourth is a Thursday, so its weekend would start on Saturday, June 29
+        self.assertEqual(
+            _runs(date(2030, 6, 28), date(2030, 7, 5)),
+            [
+                (date(2030, 6, 28), date(2030, 6, 30), "Pride"),
+                (date(2030, 7, 1), date(2030, 7, 4), "Independence Day"),
+                (date(2030, 7, 5), date(2030, 7, 5), None),
+            ],
+        )
+
+    def test_equally_long_themes_go_to_the_one_listed_first(self):
+        # 2037's Lunar New Year and Valentine's Day share Friday, February 13 to Sunday the 15th
+        self.assertEqual(
+            _runs(date(2037, 2, 13), date(2037, 2, 15)), [(date(2037, 2, 13), date(2037, 2, 15), "Lunar New Year")]
+        )
+
     def test_lunar_new_year_skips_years_past_its_table(self):
         self.assertEqual(_theme_name(date(2040, 2, 12)), "Lunar New Year")
         self.assertNotIn("Lunar New Year", {name for *_, name in _runs(date(2041, 1, 1), date(2041, 2, 28))})
