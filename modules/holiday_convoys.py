@@ -45,8 +45,8 @@ def _nth_weekday(year: int, month: int, weekday: int, n: int):
 
 
 def _weekend_of(day: date):
-    """The weekend a fixed-date holiday runs: the Friday to Sunday it falls in, the Saturday to Monday when it is a
-    Monday, and from the Saturday before when it falls Tuesday to Thursday"""
+    """The weekend a holiday runs: the Friday to Sunday it falls in, the Saturday to Monday when it is a Monday, and
+    from the Saturday before when it falls Tuesday to Thursday"""
     weekday = day.weekday()
     if weekday == _MONDAY:
         return day - timedelta(days=2), day
