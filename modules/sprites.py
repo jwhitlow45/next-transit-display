@@ -7,6 +7,8 @@ from modules.display_utils import Colors, cap_if_enabled
 _VEHICLE_GAP_PIXELS = 6
 # one row of a 7 pixel tall font, see the NOTE above the sprites
 _MAX_SPRITE_ROWS = 7
+# how long an animated sprite shows each of its two frames. Four a second reads as wings flapping and legs stepping
+SPRITE_FRAME_SECONDS = 0.25
 
 
 class AnimationDirection(StrEnum):
@@ -25,19 +27,24 @@ SPRITE_COLOR_LEGEND = {
     "C": Colors.CREAM,
     "B": Colors.BLUE,
     "K": Colors.GRAY,
-    "D": cap_if_enabled((70, 70, 70)),  # dark window glass, not part of Colors as it is too dim for text
+    # dark gray, such as window glass or the far end of a contrail. Not part of Colors as it is too dim for text
+    "D": cap_if_enabled((70, 70, 70)),
     "W": Colors.WHITE,
     # a deep orange keeps a pumpkin's yellow carved face looking lit from inside. COLOR_LUMINANCE_CAP pulls
     # yellow down to the brightness of brighter oranges, so only a dimmer orange stays darker than the face
     "O": Colors.MUNI_LESS,
     "P": Colors.PURPLE,
-    "N": cap_if_enabled((255, 90, 120)),  # pig pink, saturated since Colors.PINK reads near white on LEDs
+    "N": cap_if_enabled((255, 90, 120)),  # pink, saturated since Colors.PINK reads near white on LEDs
     "M": cap_if_enabled((140, 20, 50)),  # pig snout and hooves, dark enough to stand out under the cap
-    "H": cap_if_enabled((100, 55, 20)),  # cow hide
-    "E": cap_if_enabled((0, 110, 0)),  # creeper mottling
+    "H": cap_if_enabled((100, 55, 20)),  # brown, such as cow hide or a reindeer
+    "E": cap_if_enabled((0, 110, 0)),  # dark green, such as creeper mottling
     "Z": cap_if_enabled((0, 150, 90)),  # zombie skin
     "T": Colors.CYAN,  # zombie shirt
     "A": cap_if_enabled((255, 120, 0)),  # pumpkin orange, as "O" is too deep to read as orange beside red
+    "F": cap_if_enabled((200, 130, 80)),  # tan, such as santa's face or a cork
+    "V": cap_if_enabled((150, 0, 255)),  # violet, the bottom stripe of a rainbow, as "P" is too dim beside the others
+    "X": Colors.MAGENTA,  # firework sparks and party lights
+    "L": cap_if_enabled((110, 110, 120)),  # a faint contrail, lighter than "D" where it leaves the jet
 }
 
 # NOTE: sprites are 7 pixels tall to fill one row of a 7 pixel tall font, taller fonts leave headroom
@@ -281,6 +288,632 @@ _WATER_DROP_HAPPY_SPRITE = [
     ".....",
 ]
 
+# christmas rudolph, leading the sleigh: a brown reindeer with antlers, a cream tail and a red nose. His legs
+# gallop between frames
+_RUDOLPH_SPRITE = [
+    ".......H.H.",
+    "........H..",
+    "........HHR",
+    "C.HHHHHHHH.",
+    ".HHHHHHHH..",
+    ".H.H...H.H.",
+    ".H.H...H.H.",
+]
+
+_RUDOLPH_SECOND_FRAME = [
+    ".......H.H.",
+    "........H..",
+    "........HHR",
+    "C.HHHHHHHH.",
+    ".HHHHHHHH..",
+    ".H.H...H.H.",
+    "H...H.H...H",
+]
+
+# christmas reindeer, as rudolph with a brown nose, galloping out of step with him
+_REINDEER_SPRITE = [
+    ".......H.H.",
+    "........H..",
+    "........HHH",
+    "C.HHHHHHHH.",
+    ".HHHHHHHH..",
+    ".H.H...H.H.",
+    "H...H.H...H",
+]
+
+_REINDEER_SECOND_FRAME = [
+    ".......H.H.",
+    "........H..",
+    "........HHH",
+    "C.HHHHHHHH.",
+    ".HHHHHHHH..",
+    ".H.H...H.H.",
+    ".H.H...H.H.",
+]
+
+# christmas sleigh: santa in a red hat and white beard beside a brown sack of toys, riding a red sleigh on
+# gold runners
+_SLEIGH_SPRITE = [
+    "......RRW.....",
+    ".HH..WWWW.....",
+    "HHHH.FFFW.....",
+    "RRRRRWWWWRR.RR",
+    "RRRRRRRRRRRRR.",
+    ".RRRRRRRRRRR..",
+    "YYYYYYYYYYYYYY",
+]
+
+# christmas present bringing up the rear: a green box tied with a red ribbon and bow
+_GIFT_SPRITE = [
+    ".R...R.",
+    "..R.R..",
+    "GGGRGGG",
+    "GGGRGGG",
+    "RRRRRRR",
+    "GGGRGGG",
+    "GGGRGGG",
+]
+
+# new year's firework bursting in gold, white, and magenta, its sparks twinkling between frames. Bottom rows
+# left transparent, so it bursts above the road
+_FIREWORK_SPRITE = [
+    "Y..W..Y",
+    ".Y.X.Y.",
+    "WX.Y.XW",
+    ".Y.X.Y.",
+    "Y..W..Y",
+    ".......",
+    ".......",
+]
+
+_FIREWORK_SECOND_FRAME = [
+    "W..X..W",
+    ".W.Y.W.",
+    "XY.W.YX",
+    ".W.Y.W.",
+    "W..X..W",
+    ".......",
+    ".......",
+]
+
+# new year's rocket streaking toward its firework, gold with a white nose and a spark trail that flickers
+_GOLD_ROCKET_SPRITE = [
+    "Y.X........",
+    ".A..YYYYW..",
+    "X.AYYYYYYWW",
+    ".A..YYYYW..",
+    "Y.X........",
+    "...........",
+    "...........",
+]
+
+_GOLD_ROCKET_SECOND_FRAME = [
+    "X.Y........",
+    ".Y..YYYYW..",
+    "Y.YYYYYYYWW",
+    ".Y..YYYYW..",
+    "X.Y........",
+    "...........",
+    "...........",
+]
+
+# new year's champagne cork flying ahead of a stream of foam that ripples between frames
+_CORK_SPRITE = [
+    "W..W......",
+    ".W..W..FF.",
+    "WWWWWWFFFF",
+    ".W..W..FF.",
+    "W..W......",
+    "..........",
+    "..........",
+]
+
+_CORK_SECOND_FRAME = [
+    ".W..W.....",
+    "W..W...FF.",
+    "WWWWWWFFFF",
+    "W..W...FF.",
+    ".W..W.....",
+    "..........",
+    "..........",
+]
+
+# new year's party bus: purple in a party hat, its window lights and streamers blinking between gold and
+# magenta
+_PARTY_BUS_SPRITE = [
+    ".........X....",
+    "........XYX...",
+    "YPPPPPPPPPPPP.",
+    "XPYXPYXPYXPYP.",
+    "YPPPPPPPPPPPW.",
+    ".PPPPPPPPPPPP.",
+    "..KK......KK..",
+]
+
+_PARTY_BUS_SECOND_FRAME = [
+    ".........Y....",
+    "........YXY...",
+    "XPPPPPPPPPPPP.",
+    "YPXYPXYPXYPXP.",
+    "XPPPPPPPPPPPW.",
+    ".PPPPPPPPPPPP.",
+    "..KK......KK..",
+]
+
+# snowboarding snowflake drifting above the road
+_SNOWFLAKE_SPRITE = [
+    "W.W.W",
+    ".WWW.",
+    "WW.WW",
+    ".WWW.",
+    "W.W.W",
+    ".....",
+    ".....",
+]
+
+# snowboarding rider, side on: a blue helmet and cyan goggles, an orange jacket with arms out for balance,
+# dark pants, and a red board for wheels
+_SNOWBOARDER_SPRITE = [
+    ".....BB...",
+    ".....TB...",
+    "..AAAAAA..",
+    ".A..AA..A.",
+    "....DD....",
+    "...D..D...",
+    ".RRRRRRRR.",
+]
+
+# snowboarding snowman bringing up the rear: a dark top hat, a carrot nose, and a red scarf
+_SNOWMAN_SPRITE = [
+    "..DDD..",
+    ".DDDDD.",
+    "..WWWA.",
+    "..RRR..",
+    ".WWWWW.",
+    ".WWWWW.",
+    "..WWW..",
+]
+
+# mlk weekend dove of peace leading the flock with an olive branch in its beak, flapping between frames.
+# Flies above the road
+_DOVE_SPRITE = [
+    "..WWW....",
+    "..WWWW.WW",
+    "WWWWWWWWY",
+    ".WWWWWWG.",
+    "......GG.",
+    ".........",
+    ".........",
+]
+
+_DOVE_SECOND_FRAME = [
+    ".........",
+    ".......WW",
+    "WWWWWWWWY",
+    ".WWWWWWG.",
+    "..WWW.GG.",
+    "...W.....",
+    ".........",
+]
+
+# mlk weekend dove, flapping wings up first
+_DOVE_UP_SPRITE = [
+    "..WWW....",
+    "..WWWW.WW",
+    "WWWWWWWWY",
+    ".WWWWWW..",
+    ".........",
+    ".........",
+    ".........",
+]
+
+_DOVE_UP_SECOND_FRAME = [
+    ".........",
+    ".......WW",
+    "WWWWWWWWY",
+    ".WWWWWW..",
+    "..WWW....",
+    "...W.....",
+    ".........",
+]
+
+# mlk weekend dove, flapping wings down first so it beats out of step with a DOVE_UP beside it
+_DOVE_DOWN_SPRITE = [
+    ".........",
+    ".......WW",
+    "WWWWWWWWY",
+    ".WWWWWW..",
+    "..WWW....",
+    "...W.....",
+    ".........",
+]
+
+_DOVE_DOWN_SECOND_FRAME = [
+    "..WWW....",
+    "..WWWW.WW",
+    "WWWWWWWWY",
+    ".WWWWWW..",
+    ".........",
+    ".........",
+    ".........",
+]
+
+# lunar new year red lantern with gold ribs and tassels, floating above the road
+_LANTERN_SPRITE = [
+    "..Y..",
+    ".RRR.",
+    "RYRYR",
+    "RYRYR",
+    ".RRR.",
+    "..Y..",
+    ".....",
+]
+
+# lunar new year dragon dance: a long red and gold dragon with a white eye, held up by dancers whose
+# legs step between frames
+_DRAGON_SPRITE = [
+    ".......RR.......RR.........YY..",
+    "YY...RRYYRR...RRYYRR......RYRRY",
+    "RRYRRYY..YYRRYY..YYRR...RRRRWRR",
+    ".RRYY......YY......YYRRRYYRRRRY",
+    "..R...........................R",
+    "...D..D...D..D...D..D....D..D..",
+    "..D....D.D....D.D....D..D....D.",
+]
+
+_DRAGON_SECOND_FRAME = [
+    ".......RR.......RR.........YY..",
+    "YY...RRYYRR...RRYYRR......RYRRY",
+    "RRYRRYY..YYRRYY..YYRR...RRRRWRR",
+    ".RRYY......YY......YYRRRYYRRRRY",
+    "..R...........................R",
+    "...D..D...D..D...D..D....D..D..",
+    "...D..D...D..D...D..D....D..D..",
+]
+
+# valentine's arrow flying ahead of the love train: a heart for its head and pink fletching
+_CUPID_ARROW_SPRITE = [
+    "N..N......RR..",
+    ".N..N.....RRR.",
+    "..SSSSSSSS.RRR",
+    ".N..N.....RRR.",
+    "N..N......RR..",
+    "..............",
+    "..............",
+]
+
+# valentine's love train: a bart-style car in pink with a red stripe
+_LOVE_TRAIN_SPRITE = [
+    "..NNNNNNNNNNNN..",
+    ".NNNNNNNNNNNNNN.",
+    ".NDDNNDDNNDDNNN.",
+    ".NRRRRRRRRRRRRN.",
+    ".NNNNNNNNNNNNNW.",
+    ".NNNNNNNNNNNNNN.",
+    "..KK........KK..",
+]
+
+# valentine's red rose on a green stem, laid along the road
+_ROSE_SPRITE = [
+    "........RR.",
+    ".......RRRR",
+    ".....G.RRR.",
+    "....G.GGR..",
+    "GGGGGGG....",
+    "...........",
+    "...........",
+]
+
+# valentine's heart beating between a big and a small frame, floating above the road
+_HEART_SPRITE = [
+    ".RR.RR.",
+    "RRRRRRR",
+    "RRRRRRR",
+    ".RRRRR.",
+    "..RRR..",
+    "...R...",
+    ".......",
+]
+
+_HEART_SECOND_FRAME = [
+    ".......",
+    "..R.R..",
+    ".RRRRR.",
+    "..RRR..",
+    "...R...",
+    ".......",
+    ".......",
+]
+
+# st. patrick's shamrock blowing along above the road: three notched leaves on a dark green stem
+_SHAMROCK_SPRITE = [
+    "..GG.GG..",
+    "..GGGGG..",
+    "GG.GGG.GG",
+    "GGGG.GGGG",
+    ".GG.E.GG.",
+    "...E.....",
+    ".........",
+]
+
+# st. patrick's leprechaun running with his gold: a green hat with a gold buckle, an orange beard, and
+# legs that run between frames
+_LEPRECHAUN_SPRITE = [
+    "..GGG..",
+    "..GYG..",
+    ".GGGGG.",
+    "..FFF..",
+    "..AAAF.",
+    ".GGGG..",
+    ".G..G..",
+]
+
+_LEPRECHAUN_SECOND_FRAME = [
+    "..GGG..",
+    "..GYG..",
+    ".GGGGG.",
+    "..FFF..",
+    "..AAAF.",
+    ".GGGG..",
+    "..GG...",
+]
+
+# st. patrick's gold coin rolling out of the leprechaun's pot, spinning from its face to its edge
+_GOLD_COIN_SPRITE = [
+    ".YYY.",
+    "YYAYY",
+    "YAYAY",
+    "YYAYY",
+    ".YYY.",
+]
+
+_GOLD_COIN_SECOND_FRAME = [
+    "..Y..",
+    ".YAY.",
+    ".YAY.",
+    ".YAY.",
+    "..Y..",
+]
+
+# st. patrick's gold coin, spinning edge first so it turns out of step with a GOLD_COIN beside it
+_GOLD_COIN_EDGE_SPRITE = [
+    "..Y..",
+    ".YAY.",
+    ".YAY.",
+    ".YAY.",
+    "..Y..",
+]
+
+_GOLD_COIN_EDGE_SECOND_FRAME = [
+    ".YYY.",
+    "YYAYY",
+    "YAYAY",
+    "YYAYY",
+    ".YYY.",
+]
+
+# easter bunny hopping, in the air in one frame and landed in the other, with pink ears
+_BUNNY_SPRITE = [
+    ".....W.W.",
+    ".....NWN.",
+    ".....WWW.",
+    "..WWWWWWD",
+    "WWWWWWW..",
+    ".WWWWWW..",
+    ".........",
+]
+
+_BUNNY_SECOND_FRAME = [
+    ".........",
+    ".....W.W.",
+    ".....NWN.",
+    ".....WWW.",
+    "..WWWWWWD",
+    "WWWWWWW..",
+    ".WWWWWW..",
+]
+
+# easter egg striped in cyan, gold, and pink
+_EGG_SPRITE = [
+    "..TT..",
+    ".TTTT.",
+    "YYYYYY",
+    "NNNNNN",
+    "TTTTTT",
+    ".YYYY.",
+    "..NN..",
+]
+
+# easter chick: yellow with an orange beak and feet
+_CHICK_SPRITE = [
+    "..YY.",
+    ".YYDA",
+    ".YYY.",
+    "YYYY.",
+    "YYYY.",
+    ".YY..",
+    ".A.A.",
+]
+
+# pride rainbow flag flying from a silver pole
+_PRIDE_FLAG_SPRITE = [
+    "RRRRRRRRS",
+    "AAAAAAAAS",
+    "YYYYYYYYS",
+    "GGGGGGGGS",
+    "BBBBBBBBS",
+    "VVVVVVVVS",
+    "........S",
+]
+
+# pride rainbow bus: the muni bus in rainbow stripes with dark windows
+_RAINBOW_BUS_SPRITE = [
+    ".RRRRRRRRRRRR.",
+    ".AAAAAAAAAAAA.",
+    ".YDDYDDYDDYDY.",
+    ".GDDGDDGDDGDG.",
+    ".BBBBBBBBBBBW.",
+    ".VVVVVVVVVVVV.",
+    "..KK......KK..",
+]
+
+# pride rainbow streetcar: the f-line streetcar in rainbow stripes with dark windows
+_RAINBOW_STREETCAR_SPRITE = [
+    "..RRRRRRRRRRRR..",
+    ".AAAAAAAAAAAAAA.",
+    ".YDDYDDYDDYDDYY.",
+    ".GDDGDDGDDGDDGG.",
+    ".BBBBBBBBBBBBBB.",
+    ".VVVVVVVVVVVVVV.",
+    "..KK........KK..",
+]
+
+# independence day firework bursting in red, white, and blue, its colors swapping between frames. Bursts
+# above the road
+_FIREWORK_USA_SPRITE = [
+    "R..W..B",
+    ".R.W.B.",
+    "WWW.WWW",
+    ".B.W.R.",
+    "B..W..R",
+    ".......",
+    ".......",
+]
+
+_FIREWORK_USA_SECOND_FRAME = [
+    "B..W..R",
+    ".B.W.R.",
+    "WWW.WWW",
+    ".R.W.B.",
+    "R..W..B",
+    ".......",
+    ".......",
+]
+
+# independence day rocket, red and white with a flame that flickers between frames
+_ROCKET_SPRITE = [
+    "..........",
+    "A.RRRRRW..",
+    "YAWWWWWRW.",
+    "A.RRRRRW..",
+    "..........",
+    "..........",
+    "..........",
+]
+
+_ROCKET_SECOND_FRAME = [
+    "..........",
+    "Y.RRRRRW..",
+    "AYWWWWWRW.",
+    "Y.RRRRRW..",
+    "..........",
+    "..........",
+    "..........",
+]
+
+# independence day bald eagle: brown wings flapping between frames, a white head and tail, a gold beak
+_EAGLE_SPRITE = [
+    ".HHH.......",
+    "..HHHH..WW.",
+    "WWHHHHHHWWY",
+    "...HHHH....",
+    "...........",
+    "...........",
+    "...........",
+]
+
+_EAGLE_SECOND_FRAME = [
+    "...........",
+    "........WW.",
+    "WWHHHHHHWWY",
+    "..HHHHHH...",
+    "..HHHH.....",
+    ".HHH.......",
+    "...........",
+]
+
+# labor day dump truck: yellow with a load of brown dirt
+_DUMP_TRUCK_SPRITE = [
+    "..............",
+    "HHHHHHH.......",
+    "YYYYYYYY.YYY..",
+    "YYYYYYYY.YDDY.",
+    "YYYYYYYYYYYYYW",
+    ".KKKKKKKKKKKK.",
+    "..KK.KK...KK..",
+]
+
+# labor day cement mixer: a silver drum whose red stripes turn between frames, and a red cab
+_CEMENT_MIXER_SPRITE = [
+    "..............",
+    "...SSSSS......",
+    ".SSRSSRSS.RRR.",
+    ".SRSSRSSR.RDDR",
+    "..SSSSSS..RRRW",
+    ".KKKKKKKKKKKK.",
+    "..KK.KK...KK..",
+]
+
+_CEMENT_MIXER_SECOND_FRAME = [
+    "..............",
+    "...SSSSS......",
+    ".SSSRSSRS.RRR.",
+    ".SSRSSRSS.RDDR",
+    "..SSSSSS..RRRW",
+    ".KKKKKKKKKKKK.",
+    "..KK.KK...KK..",
+]
+
+# labor day excavator: an orange cab on gray tracks, its arm reaching forward to a gold bucket
+_EXCAVATOR_SPRITE = [
+    ".......AAA....",
+    "......A...A...",
+    ".AAAAAA....A..",
+    ".ADDAAA....YY.",
+    ".AAAAAA.....Y.",
+    "KKKKKKKK......",
+    ".KSKSKSK......",
+]
+
+# fleet week blue angel: a navy blue jet with a gold stripe and a faint contrail fading behind it. Flies
+# above the road
+_BLUE_ANGEL_SPRITE = [
+    "........B.........",
+    ".......BB.........",
+    "DDDLLLBBBBBBBBBBD.",
+    ".......YYYYYYYYBBB",
+    ".........BBB......",
+    "..................",
+    "..................",
+]
+
+# fleet week navy ship, gray on a strip of blue water
+_NAVY_SHIP_SPRITE = [
+    "........K.......",
+    ".......KKK......",
+    "......KKKKK.....",
+    "..KKKKKKKKKKK...",
+    ".SSSSSSSSSSSSSS.",
+    "..SSSSSSSSSSSSS.",
+    "...BBBBBBBBBBB..",
+]
+
+# halloween bat's second frame, wings down, so it flaps
+_BAT_SECOND_FRAME = [
+    "...P.P...",
+    "...RPR...",
+    "PPPPPPPPP",
+    "PP.PPP.PP",
+    "P...P...P",
+    ".........",
+    ".........",
+]
+
+# april fools: the normal convoy upside down, wheels in the air and roofs on the road
+_UPSIDE_DOWN_BUS_SPRITE = _BUS_SPRITE[::-1]
+_UPSIDE_DOWN_STREETCAR_SPRITE = _STREETCAR_SPRITE[::-1]
+_UPSIDE_DOWN_SUBWAY_CAR_SPRITE = _SUBWAY_CAR_SPRITE[::-1]
+
 # these keys are the names DEPARTURE_ANIMATION_SPRITES and the convoy animation accept, keep ENVIRONMENT.md's
 # list of valid sprite names in sync
 SPRITES_BY_NAME = {
@@ -305,6 +938,71 @@ SPRITES_BY_NAME = {
     "CACTUS": _CACTUS_SPRITE,
     "ROCKY_HAPPY": _ROCKY_HAPPY_SPRITE,
     "WATER_DROP_HAPPY": _WATER_DROP_HAPPY_SPRITE,
+    "RUDOLPH": _RUDOLPH_SPRITE,
+    "REINDEER": _REINDEER_SPRITE,
+    "SLEIGH": _SLEIGH_SPRITE,
+    "GIFT": _GIFT_SPRITE,
+    "FIREWORK": _FIREWORK_SPRITE,
+    "GOLD_ROCKET": _GOLD_ROCKET_SPRITE,
+    "CORK": _CORK_SPRITE,
+    "PARTY_BUS": _PARTY_BUS_SPRITE,
+    "SNOWFLAKE": _SNOWFLAKE_SPRITE,
+    "SNOWBOARDER": _SNOWBOARDER_SPRITE,
+    "SNOWMAN": _SNOWMAN_SPRITE,
+    "DOVE": _DOVE_SPRITE,
+    "DOVE_UP": _DOVE_UP_SPRITE,
+    "DOVE_DOWN": _DOVE_DOWN_SPRITE,
+    "LANTERN": _LANTERN_SPRITE,
+    "DRAGON": _DRAGON_SPRITE,
+    "CUPID_ARROW": _CUPID_ARROW_SPRITE,
+    "LOVE_TRAIN": _LOVE_TRAIN_SPRITE,
+    "ROSE": _ROSE_SPRITE,
+    "HEART": _HEART_SPRITE,
+    "SHAMROCK": _SHAMROCK_SPRITE,
+    "LEPRECHAUN": _LEPRECHAUN_SPRITE,
+    "GOLD_COIN": _GOLD_COIN_SPRITE,
+    "GOLD_COIN_EDGE": _GOLD_COIN_EDGE_SPRITE,
+    "UPSIDE_DOWN_BUS": _UPSIDE_DOWN_BUS_SPRITE,
+    "UPSIDE_DOWN_STREETCAR": _UPSIDE_DOWN_STREETCAR_SPRITE,
+    "UPSIDE_DOWN_SUBWAY_CAR": _UPSIDE_DOWN_SUBWAY_CAR_SPRITE,
+    "BUNNY": _BUNNY_SPRITE,
+    "EGG": _EGG_SPRITE,
+    "CHICK": _CHICK_SPRITE,
+    "PRIDE_FLAG": _PRIDE_FLAG_SPRITE,
+    "RAINBOW_BUS": _RAINBOW_BUS_SPRITE,
+    "RAINBOW_STREETCAR": _RAINBOW_STREETCAR_SPRITE,
+    "FIREWORK_USA": _FIREWORK_USA_SPRITE,
+    "ROCKET": _ROCKET_SPRITE,
+    "EAGLE": _EAGLE_SPRITE,
+    "DUMP_TRUCK": _DUMP_TRUCK_SPRITE,
+    "CEMENT_MIXER": _CEMENT_MIXER_SPRITE,
+    "EXCAVATOR": _EXCAVATOR_SPRITE,
+    "BLUE_ANGEL": _BLUE_ANGEL_SPRITE,
+    "NAVY_SHIP": _NAVY_SHIP_SPRITE,
+}
+
+# the animated sprites' second frames. A convoy alternates each one with its frame in SPRITES_BY_NAME as it drives
+_SECOND_FRAMES_BY_NAME = {
+    "BAT": _BAT_SECOND_FRAME,
+    "RUDOLPH": _RUDOLPH_SECOND_FRAME,
+    "REINDEER": _REINDEER_SECOND_FRAME,
+    "FIREWORK": _FIREWORK_SECOND_FRAME,
+    "GOLD_ROCKET": _GOLD_ROCKET_SECOND_FRAME,
+    "CORK": _CORK_SECOND_FRAME,
+    "PARTY_BUS": _PARTY_BUS_SECOND_FRAME,
+    "DOVE": _DOVE_SECOND_FRAME,
+    "DOVE_UP": _DOVE_UP_SECOND_FRAME,
+    "DOVE_DOWN": _DOVE_DOWN_SECOND_FRAME,
+    "DRAGON": _DRAGON_SECOND_FRAME,
+    "HEART": _HEART_SECOND_FRAME,
+    "LEPRECHAUN": _LEPRECHAUN_SECOND_FRAME,
+    "GOLD_COIN": _GOLD_COIN_SECOND_FRAME,
+    "GOLD_COIN_EDGE": _GOLD_COIN_EDGE_SECOND_FRAME,
+    "BUNNY": _BUNNY_SECOND_FRAME,
+    "FIREWORK_USA": _FIREWORK_USA_SECOND_FRAME,
+    "ROCKET": _ROCKET_SECOND_FRAME,
+    "EAGLE": _EAGLE_SECOND_FRAME,
+    "CEMENT_MIXER": _CEMENT_MIXER_SECOND_FRAME,
 }
 
 
@@ -323,19 +1021,35 @@ def validate_sprite(sprite_name: str, sprite: list[str]):
         raise ValueError(f"Sprite {sprite_name} uses characters missing from the legend: {sorted(unknown_chars)}")
 
 
+def validate_second_frame(sprite_name: str, sprite: list[str], second_frame: list[str]):
+    """Raises a ValueError naming the sprite unless its second frame is valid and the same size as its first, so a
+    convoy's layout never shifts as its sprites animate"""
+    validate_sprite(sprite_name, second_frame)
+    if (len(second_frame), len(second_frame[0])) != (len(sprite), len(sprite[0])):
+        raise ValueError(f"Sprite {sprite_name} second frame must be the same size as its first")
+
+
 for _sprite_name, _sprite in SPRITES_BY_NAME.items():
     validate_sprite(_sprite_name, _sprite)
+for _sprite_name, _second_frame in _SECOND_FRAMES_BY_NAME.items():
+    validate_second_frame(_sprite_name, SPRITES_BY_NAME[_sprite_name], _second_frame)
+
+
+def _sprite_frames(sprite_name: str):
+    """A sprite's frames: its SPRITES_BY_NAME frame, then its second frame if it is animated"""
+    second_frame = _SECOND_FRAMES_BY_NAME.get(sprite_name)
+    return [SPRITES_BY_NAME[sprite_name]] + ([second_frame] if second_frame is not None else [])
 
 
 @dataclass(frozen=True)
 class Convoy:
     """A row of sprites laid out left to right as they appear on the display
 
-    x_offsets are each sprite's left edge relative to the convoy's left edge, width spans every sprite and
-    the gaps between them, and height is the tallest sprite
+    frames are each sprite's frames, one or two, x_offsets are each sprite's left edge relative to the convoy's left
+    edge, width spans every sprite and the gaps between them, and height is the tallest sprite
     """
 
-    sprites: tuple[tuple[str, ...], ...]
+    frames: tuple[tuple[tuple[str, ...], ...], ...]
     x_offsets: tuple[int, ...]
     width: int
     height: int
@@ -355,21 +1069,21 @@ def build_convoy(sprite_names: tuple[str, ...], direction: AnimationDirection):
         Convoy: the laid out convoy
     """
     # sprites are drawn facing right and drive left to right with the leading sprite rightmost
-    sprites = [SPRITES_BY_NAME[sprite_name] for sprite_name in reversed(sprite_names)]
+    frames = [_sprite_frames(sprite_name) for sprite_name in reversed(sprite_names)]
     if direction == AnimationDirection.RIGHT_TO_LEFT:
         # mirror the sprites and reverse their order so the leading sprite still leads when driving right to left
-        sprites = [[row[::-1] for row in sprite] for sprite in reversed(sprites)]
+        frames = [[[row[::-1] for row in frame] for frame in sprite_frames] for sprite_frames in reversed(frames)]
 
     x_offsets: list[int] = []
     next_x_offset = 0
-    for sprite in sprites:
+    for sprite_frames in frames:
         x_offsets.append(next_x_offset)
-        next_x_offset += len(sprite[0]) + _VEHICLE_GAP_PIXELS
+        next_x_offset += len(sprite_frames[0][0]) + _VEHICLE_GAP_PIXELS
     return Convoy(
-        sprites=tuple(tuple(sprite) for sprite in sprites),
+        frames=tuple(tuple(tuple(frame) for frame in sprite_frames) for sprite_frames in frames),
         x_offsets=tuple(x_offsets),
         width=next_x_offset - _VEHICLE_GAP_PIXELS,
-        height=max(len(sprite) for sprite in sprites),
+        height=max(len(sprite_frames[0]) for sprite_frames in frames),
     )
 
 
@@ -388,11 +1102,12 @@ def draw_sprite(canvas, sprite, x_pos: int, y_pos: int):
                 canvas.SetPixel(x_pos + x_offset, y_pos + y_offset, *SPRITE_COLOR_LEGEND[char])
 
 
-def draw_convoy(canvas, convoy: Convoy, x_pos: int, road_y_pos: int):
+def draw_convoy(canvas, convoy: Convoy, x_pos: int, road_y_pos: int, frame_index: int = 0):
     """Draws a convoy with its left edge at x_pos, every sprite resting on the road line just above road_y_pos
 
     Sprites share a road line rather than a top edge so every wheel touches the same row of pixels whatever
-    each sprite's height
+    each sprite's height. frame_index counts up as the convoy drives, alternating each animated sprite's frames
     """
-    for sprite, sprite_x_offset in zip(convoy.sprites, convoy.x_offsets):
+    for sprite_frames, sprite_x_offset in zip(convoy.frames, convoy.x_offsets):
+        sprite = sprite_frames[frame_index % len(sprite_frames)]
         draw_sprite(canvas, sprite, x_pos + sprite_x_offset, road_y_pos - len(sprite))

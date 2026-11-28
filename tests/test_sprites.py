@@ -1,11 +1,13 @@
 import unittest
 
 from modules.sprites import (
+    _SECOND_FRAMES_BY_NAME,
     SPRITE_COLOR_LEGEND,
     SPRITES_BY_NAME,
     AnimationDirection,
     build_convoy,
     draw_convoy,
+    validate_second_frame,
     validate_sprite,
 )
 from tests.fakes import FakeCanvas
@@ -38,6 +40,47 @@ class SpriteNamesTest(unittest.TestCase):
                 "CACTUS",
                 "ROCKY_HAPPY",
                 "WATER_DROP_HAPPY",
+                "RUDOLPH",
+                "REINDEER",
+                "SLEIGH",
+                "GIFT",
+                "FIREWORK",
+                "GOLD_ROCKET",
+                "CORK",
+                "PARTY_BUS",
+                "SNOWFLAKE",
+                "SNOWBOARDER",
+                "SNOWMAN",
+                "DOVE",
+                "DOVE_UP",
+                "DOVE_DOWN",
+                "LANTERN",
+                "DRAGON",
+                "CUPID_ARROW",
+                "LOVE_TRAIN",
+                "ROSE",
+                "HEART",
+                "SHAMROCK",
+                "LEPRECHAUN",
+                "GOLD_COIN",
+                "GOLD_COIN_EDGE",
+                "UPSIDE_DOWN_BUS",
+                "UPSIDE_DOWN_STREETCAR",
+                "UPSIDE_DOWN_SUBWAY_CAR",
+                "BUNNY",
+                "EGG",
+                "CHICK",
+                "PRIDE_FLAG",
+                "RAINBOW_BUS",
+                "RAINBOW_STREETCAR",
+                "FIREWORK_USA",
+                "ROCKET",
+                "EAGLE",
+                "DUMP_TRUCK",
+                "CEMENT_MIXER",
+                "EXCAVATOR",
+                "BLUE_ANGEL",
+                "NAVY_SHIP",
             ],
         )
 
@@ -60,16 +103,38 @@ class ValidateSpriteTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "UNKNOWN"):
             validate_sprite("UNKNOWN", ["R?"])
 
+    def test_every_second_frame_is_valid_and_belongs_to_a_sprite(self):
+        for sprite_name, second_frame in _SECOND_FRAMES_BY_NAME.items():
+            with self.subTest(sprite_name):
+                validate_second_frame(sprite_name, SPRITES_BY_NAME[sprite_name], second_frame)
+
+    def test_rejects_a_second_frame_of_another_size(self):
+        # a convoy's layout comes from each sprite's first frame, so a second frame must not change its size
+        with self.assertRaisesRegex(ValueError, "SHIFTY"):
+            validate_second_frame("SHIFTY", ["RR", "RR"], ["RRR", "RRR"])
+        with self.assertRaisesRegex(ValueError, "SHIFTY"):
+            validate_second_frame("SHIFTY", ["RR", "RR"], ["RR"])
+
 
 class BuildConvoyTest(unittest.TestCase):
     def test_leading_sprite_is_rightmost_driving_left_to_right(self):
         convoy = build_convoy(("BUS", "STREETCAR"), AnimationDirection.LEFT_TO_RIGHT)
-        self.assertEqual(convoy.sprites[-1], tuple(SPRITES_BY_NAME["BUS"]))
-        self.assertEqual(convoy.sprites[0], tuple(SPRITES_BY_NAME["STREETCAR"]))
+        self.assertEqual(convoy.frames[-1], (tuple(SPRITES_BY_NAME["BUS"]),))
+        self.assertEqual(convoy.frames[0], (tuple(SPRITES_BY_NAME["STREETCAR"]),))
 
     def test_leading_sprite_is_leftmost_and_mirrored_driving_right_to_left(self):
         convoy = build_convoy(("BUS", "STREETCAR"), AnimationDirection.RIGHT_TO_LEFT)
-        self.assertEqual(convoy.sprites[0], tuple(row[::-1] for row in SPRITES_BY_NAME["BUS"]))
+        self.assertEqual(convoy.frames[0], (tuple(row[::-1] for row in SPRITES_BY_NAME["BUS"]),))
+
+    def test_an_animated_sprite_brings_both_frames_mirrored_alike(self):
+        convoy = build_convoy(("BAT",), AnimationDirection.RIGHT_TO_LEFT)
+        self.assertEqual(
+            convoy.frames[0],
+            (
+                tuple(row[::-1] for row in SPRITES_BY_NAME["BAT"]),
+                tuple(row[::-1] for row in _SECOND_FRAMES_BY_NAME["BAT"]),
+            ),
+        )
 
     def test_layout_spans_sprites_and_six_pixel_gaps(self):
         convoy = build_convoy(("BUS", "STREETCAR"), AnimationDirection.LEFT_TO_RIGHT)
@@ -125,6 +190,22 @@ class DrawConvoyTest(unittest.TestCase):
                 draw_convoy(canvas, build_convoy((sprite_name,), AnimationDirection.LEFT_TO_RIGHT), 0, road_y_pos=20)
                 # the drop's bottom row is empty, so it hops one pixel above the wheels' row
                 self.assertEqual(max(y for _, y in canvas.pixels), 18)
+
+    def test_an_animated_sprite_alternates_its_frames_and_a_still_one_stays_put(self):
+        def pixels(sprite_name, frame_index):
+            canvas = FakeCanvas()
+            convoy = build_convoy((sprite_name,), AnimationDirection.LEFT_TO_RIGHT)
+            draw_convoy(canvas, convoy, 0, road_y_pos=20, frame_index=frame_index)
+            return canvas.pixels
+
+        self.assertNotEqual(pixels("BAT", 0), pixels("BAT", 1))
+        self.assertEqual(pixels("BAT", 0), pixels("BAT", 2))
+        self.assertEqual(pixels("BUS", 0), pixels("BUS", 1))
+
+    def test_april_fools_vehicles_are_the_normal_ones_upside_down(self):
+        for sprite_name in ("BUS", "STREETCAR", "SUBWAY_CAR"):
+            with self.subTest(sprite_name):
+                self.assertEqual(SPRITES_BY_NAME[f"UPSIDE_DOWN_{sprite_name}"], SPRITES_BY_NAME[sprite_name][::-1])
 
 
 if __name__ == "__main__":

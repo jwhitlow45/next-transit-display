@@ -282,6 +282,10 @@ Valid sprite names:
 ```
 BUS STREETCAR SUBWAY_CAR GHOST_BUS PUMPKIN_COACH HEARSE BAT CHICKEN_JOCKEY PIG COW CREEPER TURKEY MAYFLOWER PUMPKIN_PIE AUTUMN_LEAF
 WATER_DROP ROCKY_ANGRY TUMBLEWEED CACTUS ROCKY_HAPPY WATER_DROP_HAPPY
+RUDOLPH REINDEER SLEIGH GIFT FIREWORK GOLD_ROCKET CORK PARTY_BUS SNOWFLAKE SNOWBOARDER SNOWMAN DOVE DOVE_UP DOVE_DOWN
+LANTERN DRAGON CUPID_ARROW LOVE_TRAIN ROSE HEART SHAMROCK LEPRECHAUN GOLD_COIN GOLD_COIN_EDGE
+UPSIDE_DOWN_BUS UPSIDE_DOWN_STREETCAR UPSIDE_DOWN_SUBWAY_CAR BUNNY EGG CHICK PRIDE_FLAG RAINBOW_BUS RAINBOW_STREETCAR
+FIREWORK_USA ROCKET EAGLE DUMP_TRUCK CEMENT_MIXER EXCAVATOR BLUE_ANGEL NAVY_SHIP
 ```
 Names are case sensitive. Spaces around them are ignored. An unknown name stops the display at startup with an error listing the valid names.
 
@@ -292,6 +296,10 @@ With the animation listener on, a publisher can swap this convoy for another whi
 `CHICKEN_JOCKEY`, `PIG`, `COW`, and `CREEPER` are Minecraft themed. The creeper faces you, since its face is what makes it a creeper.
 
 `TURKEY`, `MAYFLOWER`, `PUMPKIN_PIE`, and `AUTUMN_LEAF` are Thanksgiving themed. The turkey and the Mayflower fill the row, the pie slice is shorter and slides along the road with its point leading, and the leaf blows along above the road like the bat. Like the other animals and vehicles they face their direction of travel, so on a right-to-left line they are mirrored.
+
+The sprites from `RUDOLPH` on are for holiday convoys. `UPSIDE_DOWN_BUS`, `UPSIDE_DOWN_STREETCAR`, and `UPSIDE_DOWN_SUBWAY_CAR` are the normal convoy upside down, for April Fools' Day. `DOVE_UP` and `DOVE_DOWN` are one dove starting its flap at opposite ends, so doves side by side beat out of step, and `GOLD_COIN` and `GOLD_COIN_EDGE` spin out of step the same way.
+
+Some sprites are animated, alternating two frames four times a second as they drive: wings flap on `BAT`, `DOVE`, `DOVE_UP`, `DOVE_DOWN`, and `EAGLE`, legs step on `RUDOLPH`, `REINDEER`, `DRAGON`, and `LEPRECHAUN`, `BUNNY` hops, `FIREWORK` and `FIREWORK_USA` twinkle, `GOLD_ROCKET` and `ROCKET` flicker, `CORK`'s foam streams, `PARTY_BUS`'s lights blink, `HEART` beats, `GOLD_COIN` and `GOLD_COIN_EDGE` spin, and `CEMENT_MIXER`'s drum turns.
 
 `WATER_DROP`, `ROCKY_ANGRY`, `TUMBLEWEED`, and `CACTUS` are for when Rocky, the house's black robot vacuum, runs out of water: the last drop flees ahead of an angry Rocky, with the desert he leaves behind. `ROCKY_HAPPY` and `WATER_DROP_HAPPY` are him refilled. Black is an unlit LED, so Rocky is dark gray under a lighter rim. The drops hop one pixel above the road.
 

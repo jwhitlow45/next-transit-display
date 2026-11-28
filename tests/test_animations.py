@@ -8,7 +8,9 @@ from animations.convoy import ConvoyParams
 from animations.flash import FlashParams
 from modules.animation_player import AnimationContext, AnimationRequest, play_animation
 from modules.animation_registry import ANIMATIONS
+from modules.departure_animation import draw_convoy_pass_frame
 from modules.rgbmatrix_importer import get_rgb_matrix_imports
+from modules.sprites import SPRITE_FRAME_SECONDS, AnimationDirection
 from tests.fakes import FakeCanvas, FakeMatrix
 
 _, _, graphics = get_rgb_matrix_imports()
@@ -61,6 +63,18 @@ class ConvoyTest(unittest.TestCase):
 
     def test_lasts_the_departure_animation_timing(self):
         self.assertEqual(ANIMATIONS["convoy"].duration_seconds(ConvoyParams(sprites=("PIG",))), 3.0)
+
+    def test_animated_sprites_flap_as_they_drive_and_still_ones_keep_their_shape(self):
+        def shape(sprite_name, elapsed_seconds):
+            canvas = FakeCanvas()
+            draw_convoy_pass_frame(canvas, (sprite_name,), AnimationDirection.LEFT_TO_RIGHT, 64, 32, elapsed_seconds)
+            left_x = min(x for x, _ in canvas.pixels)
+            return {(x - left_x, y) for x, y in canvas.pixels}
+
+        # mid-pass and one frame time apart, with the sprite fully on the panel both times
+        later = 1.25 + SPRITE_FRAME_SECONDS
+        self.assertNotEqual(shape("BAT", 1.25), shape("BAT", later))
+        self.assertEqual(shape("BUS", 1.25), shape("BUS", later))
 
     def test_drives_right_to_left_from_the_right_edge(self):
         frames, _ = _play("convoy", ConvoyParams(sprites=("PIG",), direction="L"))

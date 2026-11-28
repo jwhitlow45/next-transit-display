@@ -3,7 +3,15 @@ from time import monotonic, sleep
 
 from modules.animation_player import FRAMES_PER_SECOND
 from modules.environment import DEPARTURE_ANIMATION_SPRITE_LIST
-from modules.sprites import SPRITE_COLOR_LEGEND, SPRITES_BY_NAME, AnimationDirection, Convoy, build_convoy, draw_convoy
+from modules.sprites import (
+    SPRITE_COLOR_LEGEND,
+    SPRITE_FRAME_SECONDS,
+    SPRITES_BY_NAME,
+    AnimationDirection,
+    Convoy,
+    build_convoy,
+    draw_convoy,
+)
 
 _TRAVEL_DURATION_SECONDS = 2.0
 _ENTRY_EXIT_BUFFER_SECONDS = 0.5  # row fade-out before the convoy enters, settle time after it exits
@@ -40,7 +48,7 @@ class DepartureAnimationRow:
     towed_right_x: int = 0
 
 
-def _draw_convoy_towing_row(canvas, animation_row: DepartureAnimationRow, convoy: Convoy, row_height: int, display_width: int, travel_percent: float, draw_segments):
+def _draw_convoy_towing_row(canvas, animation_row: DepartureAnimationRow, convoy: Convoy, row_height: int, display_width: int, travel_percent: float, draw_segments, frame_index: int):
     """Draws one row's convoy at its position along its travel with the row's towed contents behind it"""
     # travel from fully off-screen to far enough past the other edge that the towed contents, which
     # trail behind the convoy and stop at their resting positions, are fully towed into place
@@ -58,7 +66,7 @@ def _draw_convoy_towing_row(canvas, animation_row: DepartureAnimationRow, convoy
         still_towing = tow_x_offset > 0
 
     # vehicles ride along the bottom of the row so all wheels share a common road line
-    draw_convoy(canvas, convoy, convoy_x_pos, animation_row.row_y_pos + row_height)
+    draw_convoy(canvas, convoy, convoy_x_pos, animation_row.row_y_pos + row_height, frame_index)
 
     draw_segments(canvas, animation_row.towed_segments, 1.0, tow_x_offset)
     if still_towing and animation_row.towed_segments:
@@ -176,9 +184,12 @@ def _draw_departure_frame(canvas, elapsed_seconds: float, display_width: int, an
         for animation_row in animation_row_list:
             draw_segments(canvas, animation_row.fading_segments, fade_brightness_percent, 0)
     else:
+        frame_index = int(elapsed_seconds / SPRITE_FRAME_SECONDS)
         for animation_row in animation_row_list:
             convoy = build_convoy(sprite_names, animation_row.direction)
-            _draw_convoy_towing_row(canvas, animation_row, convoy, row_height, display_width, travel_percent, draw_segments)
+            _draw_convoy_towing_row(
+                canvas, animation_row, convoy, row_height, display_width, travel_percent, draw_segments, frame_index
+            )
 
 
 def _play_frames(matrix, canvas, draw_frame):
