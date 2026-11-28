@@ -276,7 +276,7 @@ Enables an animation played when a line's displayed arrival time reaches 0: the 
 ```
 DEPARTURE_ANIMATION_SPRITES=""
 ```
-Optional comma-separated list of the sprites making up the departure animation's convoy, listed from the leading sprite back. The same convoy drives across the loading screen while the first stop data is fetched. Sprites can be repeated. Defaults to `BUS,STREETCAR,SUBWAY_CAR`.
+Optional comma-separated list of the sprites making up the departure animation's convoy, listed from the leading sprite back. The same convoy drives across the loading screen while the first stop data is fetched. Sprites can be repeated. Defaults to `BUS,STREETCAR,SUBWAY_CAR`. With ENABLE_HOLIDAY_CONVOYS on, this is the convoy on days without a holiday theme.
 
 Valid sprite names:
 ```
@@ -297,7 +297,7 @@ With the animation listener on, a publisher can swap this convoy for another whi
 
 `TURKEY`, `MAYFLOWER`, `PUMPKIN_PIE`, and `AUTUMN_LEAF` are Thanksgiving themed. The turkey and the Mayflower fill the row, the pie slice is shorter and slides along the road with its point leading, and the leaf blows along above the road like the bat. Like the other animals and vehicles they face their direction of travel, so on a right-to-left line they are mirrored.
 
-The sprites from `RUDOLPH` on are for holiday convoys. `UPSIDE_DOWN_BUS`, `UPSIDE_DOWN_STREETCAR`, and `UPSIDE_DOWN_SUBWAY_CAR` are the normal convoy upside down, for April Fools' Day. `DOVE_UP` and `DOVE_DOWN` are one dove starting its flap at opposite ends, so doves side by side beat out of step, and `GOLD_COIN` and `GOLD_COIN_EDGE` spin out of step the same way.
+The sprites from `RUDOLPH` on are the holiday convoys' sprites, listed with their themes under [ENABLE_HOLIDAY_CONVOYS](#enable_holiday_convoys). `UPSIDE_DOWN_BUS`, `UPSIDE_DOWN_STREETCAR`, and `UPSIDE_DOWN_SUBWAY_CAR` are the normal convoy upside down, for April Fools' Day. `DOVE_UP` and `DOVE_DOWN` are one dove starting its flap at opposite ends, so doves side by side beat out of step, and `GOLD_COIN` and `GOLD_COIN_EDGE` spin out of step the same way.
 
 Some sprites are animated, alternating two frames four times a second as they drive: wings flap on `BAT`, `DOVE`, `DOVE_UP`, `DOVE_DOWN`, and `EAGLE`, legs step on `RUDOLPH`, `REINDEER`, `DRAGON`, and `LEPRECHAUN`, `BUNNY` hops, `FIREWORK` and `FIREWORK_USA` twinkle, `GOLD_ROCKET` and `ROCKET` flicker, `CORK`'s foam streams, `PARTY_BUS`'s lights blink, `HEART` beats, `GOLD_COIN` and `GOLD_COIN_EDGE` spin, and `CEMENT_MIXER`'s drum turns.
 
@@ -319,6 +319,32 @@ Example Thanksgiving convoy, a leaf blowing ahead of a turkey fleeing the Mayflo
 ```
 DEPARTURE_ANIMATION_SPRITES="AUTUMN_LEAF,TURKEY,MAYFLOWER,PUMPKIN_PIE"
 ```
+
+#### ENABLE_HOLIDAY_CONVOYS
+```
+ENABLE_HOLIDAY_CONVOYS="<0|1>"
+```
+Swaps in a themed convoy for each holiday and season below, by the display's local date, and the DEPARTURE_ANIMATION_SPRITES convoy on every other day. Where two themes overlap the shorter one wins, so MLK weekend wins over the rest of January and Fleet Week over the rest of October. A convoy swapped in over MQTT, see [Swapping the departure convoy](#swapping-the-departure-convoy), wins over all of them. Defaults to 0 (off).
+
+| Theme | Runs | Convoy, leading sprite first |
+|---|---|---|
+| New Year's | Dec 31 through New Year's Day's weekend | `FIREWORK,GOLD_ROCKET,CORK,PARTY_BUS` |
+| Snowboarding | The rest of January | `SNOWFLAKE,SNOWBOARDER,SNOWBOARDER,SNOWMAN` |
+| MLK weekend | Saturday to Monday of Martin Luther King Jr. Day | `DOVE,DOVE_DOWN,DOVE_UP,DOVE_DOWN` |
+| Lunar New Year | The weekend of, through 2040 | `LANTERN,DRAGON,LANTERN` |
+| Valentine's Day | The weekend of | `CUPID_ARROW,LOVE_TRAIN,ROSE,HEART` |
+| St. Patrick's Day | The weekend of | `SHAMROCK,LEPRECHAUN,GOLD_COIN,GOLD_COIN_EDGE` |
+| April Fools' Day | April 1 | `UPSIDE_DOWN_BUS,UPSIDE_DOWN_STREETCAR,UPSIDE_DOWN_SUBWAY_CAR` |
+| Easter | Good Friday to Easter Sunday | `BUNNY,EGG,CHICK,EGG` |
+| Pride | All of June | `PRIDE_FLAG,RAINBOW_BUS,RAINBOW_STREETCAR` |
+| Independence Day | The weekend of, through the Monday off when the Fourth is a Sunday | `FIREWORK_USA,ROCKET,EAGLE,ROCKET` |
+| Labor Day | Saturday to Labor Day | `DUMP_TRUCK,CEMENT_MIXER,EXCAVATOR` |
+| Fleet Week | Saturday to Monday of Indigenous Peoples' Day, San Francisco's air show weekend | `BLUE_ANGEL,BLUE_ANGEL,BLUE_ANGEL,NAVY_SHIP` |
+| Halloween | All of October | `BAT,HEARSE,PUMPKIN_COACH,GHOST_BUS` |
+| Thanksgiving | All of November | `AUTUMN_LEAF,TURKEY,MAYFLOWER,PUMPKIN_PIE` |
+| Christmas | December 1 to 30 | `RUDOLPH,REINDEER,SLEIGH,GIFT` |
+
+The weekend of a holiday on a fixed date is the Friday to Sunday it falls in, the Saturday to Monday when it falls on a Monday, and from the Saturday before through the day itself when it falls Tuesday to Thursday.
 
 #### Departure pulse configuration (optional)
 ```
@@ -463,7 +489,7 @@ Publish to `transit-display/departure-convoy` with retain, as UTF-8 JSON of at m
 ```
 {"v": 1, "sprites": ["WATER_DROP", "ROCKY_ANGRY", "TUMBLEWEED", "CACTUS"]}
 ```
-`sprites` is 1 to 6 of the valid sprite names listed under DEPARTURE_ANIMATION_SPRITES, leading sprite first. The swap lasts until an empty retained message on the same topic clears it, which puts back the convoy DEPARTURE_ANIMATION_SPRITES configures. Retained matters: the broker keeps the last swap and sends it every time the display connects, so a restart or a reboot keeps it. Each connection starts from the configured convoy before that message arrives, so a clear published while the display was offline still takes effect when it reconnects. A request that breaks these rules is dropped and logged at most once a minute, and the current convoy stays.
+`sprites` is 1 to 6 of the valid sprite names listed under DEPARTURE_ANIMATION_SPRITES, leading sprite first. The swap wins over the day's holiday convoy, see ENABLE_HOLIDAY_CONVOYS, and lasts until an empty retained message on the same topic clears it, which puts back the holiday convoy or, on a day without one, the convoy DEPARTURE_ANIMATION_SPRITES configures. Retained matters: the broker keeps the last swap and sends it every time the display connects, so a restart or a reboot keeps it. Each connection clears the swap before that message arrives, so a clear published while the display was offline still takes effect when it reconnects. A request that breaks these rules is dropped and logged at most once a minute, and the current convoy stays.
 
 Only the sprites change. A departure still fades and tows its own row, and nothing else on the panel is drawn over. From Home Assistant, for example:
 ```

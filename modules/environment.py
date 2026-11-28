@@ -102,6 +102,8 @@ ENABLE_DEPARTURE_ANIMATION = int(os.getenv("ENABLE_DEPARTURE_ANIMATION") or 1)
 _DEPARTURE_ANIMATION_SPRITES = os.getenv("DEPARTURE_ANIMATION_SPRITES") or "BUS,STREETCAR,SUBWAY_CAR"
 # stripped so a space after a comma doesn't fail validation and leave the display dark
 DEPARTURE_ANIMATION_SPRITE_LIST = [sprite_name.strip() for sprite_name in _DEPARTURE_ANIMATION_SPRITES.split(",")]
+# swaps in a themed convoy on holidays and through some months, off unless enabled
+ENABLE_HOLIDAY_CONVOYS = int(os.getenv("ENABLE_HOLIDAY_CONVOYS") or 0)
 
 # marks each displayed arrival time whose bus has left the first stop of its route, off unless enabled
 ENABLE_EN_ROUTE_INDICATOR = int(os.getenv("ENABLE_EN_ROUTE_INDICATOR") or 0)

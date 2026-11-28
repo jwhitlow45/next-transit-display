@@ -5,7 +5,7 @@ import sys
 import threading
 import time
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from unittest import mock
 
 import main
@@ -121,6 +121,28 @@ class DepartureSpriteNamesTest(unittest.TestCase):
         convoy.submit(b'{"v": 1, "sprites": ["WATER_DROP", "ROCKY_ANGRY"]}')
         with mock.patch.object(main, "departure_convoy", convoy):
             self.assertEqual(main.departure_sprite_names(), ("WATER_DROP", "ROCKY_ANGRY"))
+
+    def _on(self, day, holiday_convoys, swapped_sprites=None):
+        convoy = DepartureConvoy()
+        if swapped_sprites is not None:
+            convoy.submit(json.dumps({"v": 1, "sprites": swapped_sprites}).encode())
+        with (
+            mock.patch.object(main, "departure_convoy", convoy),
+            mock.patch.object(main.env, "ENABLE_HOLIDAY_CONVOYS", holiday_convoys),
+            mock.patch.object(main, "date", mock.Mock(today=mock.Mock(return_value=day))),
+        ):
+            return main.departure_sprite_names()
+
+    def test_the_days_holiday_convoy_with_holiday_convoys_on(self):
+        self.assertEqual(self._on(date(2026, 12, 25), 1), ("RUDOLPH", "REINDEER", "SLEIGH", "GIFT"))
+
+    def test_the_configured_convoy_on_a_day_without_a_theme_or_with_holiday_convoys_off(self):
+        self.assertIsNone(self._on(date(2027, 2, 1), 1))
+        self.assertIsNone(self._on(date(2026, 12, 25), 0))
+
+    def test_a_swapped_convoy_wins_over_the_holiday_one(self):
+        rocky = ["WATER_DROP", "ROCKY_ANGRY"]
+        self.assertEqual(self._on(date(2026, 12, 25), 1, swapped_sprites=rocky), tuple(rocky))
 
 
 class ListenerSettingsTest(unittest.TestCase):

@@ -3,7 +3,7 @@ import math
 import os
 import threading
 from collections import defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from os import path
 from time import monotonic, sleep
 from zoneinfo import ZoneInfo
@@ -32,6 +32,7 @@ from modules.display_utils import (
     get_status_led_colors,
     get_text_x_pos,
 )
+from modules.holiday_convoys import holiday_theme_on
 from modules.logger import logger
 from modules.rgbmatrix_configurer import get_rgb_matrix
 from modules.rgbmatrix_importer import get_rgb_matrix_imports
@@ -126,8 +127,19 @@ def start_animation_listener():
 
 
 def departure_sprite_names():
-    """The convoy for the next departure or loading pass, or None for the configured one"""
-    return departure_convoy.swapped_sprite_names() if departure_convoy is not None else None
+    """The convoy for the next departure or loading pass, or None for the configured one
+
+    A convoy a publisher swapped in, such as Rocky's while he is out of water, wins over the day's holiday convoy
+    """
+    swapped_sprite_names = departure_convoy.swapped_sprite_names() if departure_convoy is not None else None
+    if swapped_sprite_names is not None:
+        return swapped_sprite_names
+    if env.ENABLE_HOLIDAY_CONVOYS == 1:
+        # the display's local date, so themes change over at local midnight
+        theme = holiday_theme_on(date.today())
+        if theme is not None:
+            return theme.sprite_names
+    return None
 
 
 def play_startable_animation(matrix, canvas, animation_context, next_arrival_time: datetime | None, last_animation_end: float | None):

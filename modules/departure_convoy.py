@@ -38,7 +38,8 @@ class DepartureConvoyRequest(BaseModel):
 
 
 class DepartureConvoy:
-    """The last valid convoy a publisher swapped in, or None, when departures drive the configured one
+    """The last valid convoy a publisher swapped in, or None, when departures drive the day's holiday convoy or the
+    configured one
 
     submit runs on paho's network thread and swapped_sprite_names on the display thread. The swap replaces one
     tuple reference, which Python does atomically, so neither side needs a lock.
@@ -55,7 +56,7 @@ class DepartureConvoy:
         # an empty payload is how MQTT clears a retained message, so it also clears the swap
         if payload == b"":
             if self._swapped_sprite_names is not None:
-                logger.info("Departure convoy back to the configured one")
+                logger.info("Departure convoy swap cleared")
             self._swapped_sprite_names = None
             return
         try:
